@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s https://api.perplexity.ai/*)",
+      "Bash(curl https://api.perplexity.ai/*)",
+      "Bash(echo *)",
+      "Bash(mkdir *)",
+      "Bash(date *)",
+      "Bash(.agents/skills/plex/perplexity-search.sh *)",
+      "WebFetch",
+      "Agent"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(sudo *)"
+    ]
+  }
+}
