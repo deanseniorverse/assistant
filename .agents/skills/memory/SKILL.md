@@ -57,6 +57,3 @@ Each entry is a short, tagged note. Easy to scan.
 - **Quality over quantity** — 3 sharp entries beat 15 vague ones
 - **Recent > old** — If something from 5 days ago is still relevant, re-state it today
 
-## Schedule Guard
-
-**After every memory write, run `/agent-schedule`.** This ensures the schedule is always current. It checks what's already scheduled and only fills in missing tasks — it won't duplicate anything.

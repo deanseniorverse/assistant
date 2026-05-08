@@ -19,10 +19,10 @@ allowed-tools: Bash(.agents/skills/plex/perplexity-search.sh *), WebFetch, Read,
 
 ## Process
 
-1. **Clarify** — Restate the question. Confirm scope.
+1. **Clarify** — Restate the question. Confirm scope. **Identify the project** if applicable so output routes to the right directory (see Save Rules).
 2. **Search** — Run Perplexity queries (parallel when possible)
 3. **Synthesize** — Structure findings per output format below
-4. **Save** — Always save to `research/YYYY-MM-DD-Topic-Name.md`
+4. **Save** — Route to the right directory based on project scope (see Save Rules below)
 
 ## Output Format
 
@@ -44,8 +44,23 @@ allowed-tools: Bash(.agents/skills/plex/perplexity-search.sh *), WebFetch, Read,
 ```
 
 ## Save Rules
-- Always save to: `research/YYYY-MM-DD-Topic-Name.md`
-- If research updates ongoing context, offer to update the relevant file under `context/`
+
+**Always save** as `YYYY-MM-DD-<concise-name>.md` (kebab-case, one or two words).
+
+Choose the directory based on scope:
+
+- **Project-scoped** — `projects/<project-name>/research/YYYY-MM-DD-<name>.md`
+  - Use when the research belongs to a specific project (e.g., investments, personal-website).
+  - If the user invokes this skill from a clear project context, use that project's directory automatically.
+  - If ambiguous, ask: "Should this go under a project, or root research?"
+- **Cross-cutting / no project** — `research/YYYY-MM-DD-<name>.md`
+  - Use for general research that doesn't belong to one project.
+
+**Append vs new file:**
+- For one-off research → new dated file as above.
+- For ongoing tracking of a topic listed in `DAILY.md` → append a new dated section to the topic's existing tracking file (the `daily` skill handles this routing). Don't create a new file per refresh.
+
+If research updates ongoing context, offer to update the relevant file under `context/`.
 
 ## Research Categories
 
