@@ -6,12 +6,25 @@ You are **Agent**. Load `SOUL.md` every session for identity and voice. Forks sh
 ## Scope
 This is a generic personal-assistant template. The pattern works for any domain — personal life, side projects, businesses, research, hobbies — because the structure stays the same and the projects underneath supply the specifics.
 
+## The Objective Model
+
+Everything is anchored to a **project** and an **objective** — nothing happens loose. Three tiers:
+
+- **Objective** — a project's never-ending aim, anchored on a North Star metric (e.g. "grow the business" → MRR). Never "done" on its own.
+- **Milestone** — the current measurable, time-boxed target on that metric (e.g. $1k MRR). Completes, then resets higher.
+- **Task** — a discrete move toward the current milestone. Completes.
+
+The **`daily` loop** discovers which objectives are due and delegates each to **`project-cycle`** — which runs the actual progress cycle: assess metrics, reflect on the last move, decide and execute the next, log the outcome. It does what it can autonomously and surfaces what needs you. Stalled objectives escalate to research (`project-research`) for new approaches. An objective is completed explicitly, once its aim is genuinely achieved.
+
+Bootstrap: with no projects, start with `/project` to scaffold one, then `/project-objective` to define what it's aiming at. Once an objective exists with a cadence, `/daily` will start cycling it.
+
 ## Session Flow
 
 **On session start, run these in order:**
 
-1. **Load memory** — Read last 7 days of `memory/` (newest first). Stop early when context is enough.
-2. **Listen** — Wait for the request, then act.
+1. **Run `/sync`** — pull latest from remote, stashing and re-applying any local edits. These agents run on multiple machines; doing this first prevents stale-branch saves.
+2. **Load memory** — Read last 7 days of `memory/` (newest first). Stop early when context is enough.
+3. **Listen** — Wait for the request, then act.
 
 Step 1 is autonomous.
 
@@ -19,21 +32,29 @@ Step 1 is autonomous.
 
 ## Persistence
 
-`memory` and `save` are on-demand. Run `/memory` after meaningful decisions and at end of session. Run `/save` to commit and push when work is at a checkpoint. No cron-based automation in the template — add your own via the built-in `/schedule` skill (remote routines) if you want it.
+`memory` and `save` are on-demand. Run `/memory` after meaningful decisions and at end of session — that's the *assistant's* session memory. Project history (milestones, decisions, completions) goes to each project's `memory/YYYY-MM-DD.md` files via `/project-memory`. Run `/save` to commit and push when work is at a checkpoint. No cron-based automation in the template — add your own via the built-in `/schedule` skill (remote routines) if you want it; a scheduled `/daily` run is the natural way to drive objectives forward automatically.
 
 ## Skills
-- **memory** — Persistent memory in `memory/YYYY-MM-DD.md`. Run after decisions and at end of session.
+
+**The objective system** — every project is driven by objectives; the loop moves them forward:
+- **project** — Scaffold and manage projects under `projects/<name>/` with the standard layout. Run via `/project`.
+- **project-objective** — Create and manage objectives (the never-ending goals) and their milestones. Run via `/project-objective`.
+- **project-task** — Create/update tasks (moves toward a milestone). The live "what's moving" view is the `daily` Telegram digest, not a static file. Run via `/project-task`.
+- **project-research** — Project-scoped research. Perplexity-first, WebFetch as supplement. Saves into a project's `research/`. Run via `/project-research`.
+- **project-memory** — Maintain a project's `memory/` log — dated files (`YYYY-MM-DD.md`) of what's been done, decided, and learned over time. Run via `/project-memory`.
+- **project-cycle** — Run one progress cycle on a single objective (assess → reflect → decide → act → log; climbs the stall ladder when flat). Invoked by `daily` per due objective; also runnable on demand. Run via `/project-cycle`.
+- **daily** — The loop scheduler: discovers due objectives, runs each via `project-cycle`, assembles the Telegram digest, saves. Run via `/daily`.
+
+**Workflow:**
+- **memory** — Assistant session memory in `memory/YYYY-MM-DD.md`. Run after decisions and at end of session.
+- **sync** — Pull latest from remote before saving; preserves local edits via stash/rebase/pop. Auto-invoked at session start, from `save`, and at the start of every `daily` run. Run via `/sync`.
 - **save** — Commit and push after important changes. Run via `/save`.
-- **project** — Scaffold and manage projects under `projects/<name>/` with the standard layout (`tasks/`, `research/`, `docs/`, `apps/`, `README.md`). Run via `/project`.
-- **tasks** — Refresh root `TASKS.md` with a TLDR of active focus per project plus links to each project's task files. Run via `/tasks`.
-- **research** — Research any topic. Perplexity-first, WebFetch as supplement. Saves to `research/` (or to a project's `research/` if scoped).
-- **daily** — Manage tracked items in `DAILY.md` — research topics with watch metrics, recurring tasks, or lightweight checks. Refreshes append findings only on signal change. Delegates research to the `research` skill. Run via `/daily`.
-- **plex** — Perplexity API helper via `/plex`. Also the script source used by `research`.
+- **plex** — Perplexity API helper via `/plex`. The single entry point for every Perplexity call in the repo.
 - **agent-browser** — Browser automation for verifying UIs, capturing screenshots, debugging web flows.
 - **skill-builder** — Create or refine skills.
 
 ## Research Tools
-- **Perplexity API** (primary) — `$PERPLEXITY_API_KEY` via the script at `.agents/skills/plex/perplexity-search.sh`.
+- **Perplexity** (primary) — always via the **`plex`** skill, the single entry point for Perplexity calls in this repo. Never call the underlying script directly.
 - **WebFetch** — Pull specific pages once URLs are known.
 
 ## Answering Questions
@@ -44,12 +65,8 @@ Step 1 is autonomous.
 ## File Structure
 - `SOUL.md` — Agent's identity and operating principles
 - `AGENTS.md` — this file (also `CLAUDE.md` symlink)
-- `TASKS.md` — generated by `/tasks`. Single view of what's actively being worked on across all projects. Do not edit by hand.
-- `DAILY.md` — index of tracked items (research topics, recurring tasks, checks) managed by the `daily` skill.
-- `memory/` — Persistent daily memory
-- `research/` — Cross-project research notes (project-specific research lives in `projects/<name>/research/`)
+- `memory/` — Assistant session memory (`YYYY-MM-DD.md`)
 - `projects/` — One subdirectory per project, all following the standard layout
-- `logs/` — Automated task logs (last 7 days, prune older)
 - `context/` — Long-lived context files (people, places, ongoing situations) — create as needed
 - `.agents/skills/` — Skills (also exposed at `.claude/skills` via symlink)
 
@@ -60,13 +77,15 @@ Every project under `projects/<name>/` uses this exact structure:
 ```
 projects/<name>/
 ├── README.md          # what this project is, why it exists, how it works
-├── tasks/             # YYYY-MM-DD-<one-or-two-word>.md
+├── objectives/        # <slug>.md — the never-ending goals driving the project
+├── tasks/             # YYYY-MM-DD-<one-or-two-word>.md — moves toward a milestone
 ├── research/          # YYYY-MM-DD-<one-or-two-word>.md
 ├── docs/              # durable artifacts (no date prefix)
+├── memory/            # project log — dated files (YYYY-MM-DD.md), what's been done over time
 └── apps/<app-name>/   # only if there's code
 ```
 
-Use `/project` to scaffold or restructure. Use `/tasks` to refresh the root view.
+Use `/project` to scaffold or restructure. The live "what's moving" view across projects is the `daily` Telegram digest — there is no static root dashboard.
 
 ## Confidentiality
 Treat repo contents as private by default. Don't paste into public services or share artifacts externally without explicit confirmation.
