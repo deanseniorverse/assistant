@@ -71,6 +71,26 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "${PERPLEXITY_API_KEY:-}" ]]; then
+  env_file="${HERMES_HOME:-$HOME/.hermes}/.env"
+  if [[ -f "$env_file" ]]; then
+    PERPLEXITY_API_KEY="$(python3 - "$env_file" <<'PY'
+import re
+import sys
+path = sys.argv[1]
+for line in open(path, errors="ignore"):
+    match = re.match(r"^PERPLEXITY_API_KEY=(.*)$", line.strip())
+    if match:
+        value = match.group(1).strip().strip('"').strip("'")
+        if value:
+            print(value)
+            break
+PY
+)"
+    export PERPLEXITY_API_KEY
+  fi
+fi
+
+if [[ -z "${PERPLEXITY_API_KEY:-}" ]]; then
   echo "PERPLEXITY_API_KEY is not set." >&2
   exit 1
 fi
