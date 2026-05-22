@@ -1,8 +1,6 @@
 ---
 name: plex
 description: Perplexity API helper for making search queries through a stable local script. The single way anything in this repo calls Perplexity.
-user-invocable: true
-allowed-tools: Bash(.agents/skills/plex/perplexity-search.sh *)
 ---
 
 # Perplexity API

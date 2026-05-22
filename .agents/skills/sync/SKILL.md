@@ -43,7 +43,7 @@ Assess the conflict and act. Most conflicts in this repo are easy.
 
 **Resolve automatically — easy / low-risk:**
 - **Non-overlapping or additive changes** (both sides added different things) — keep both.
-- **Generated or append-only files** — `TASKS.md` (regenerate via `/project-task`), the `memory/*` refresh logs, project `memory.md`, and objective `Cycle log` / `Learnings` sections are append-only: **union both sides**, keep entries in chronological order, drop exact duplicates.
+- **Generated or append-only files** — `TASKS.md` (regenerate via `/project-task`), root `memory/*` refresh logs, project `memory/*` dated logs, and objective `Cycle log` / `Learnings` sections are append-only: **union both sides**, keep entries in chronological order, drop exact duplicates.
 - **Whitespace, formatting, import-order** — resolve to the cleaner form.
 - **One side is a clear superset** of the other — take the superset.
 - **One side is obviously stale** — e.g. a metric value the other side already moved past — take the newer.

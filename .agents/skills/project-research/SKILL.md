@@ -1,7 +1,7 @@
 ---
 name: project-research
-description: Research a topic in service of a project or objective — markets, competitors, services, products, technical approaches, trends — and save the findings into that project. Perplexity-first. Use when external information is needed to move a project forward, or when the daily loop escalates a stalled objective to explore new approaches. Triggers: "research X for <project>", "find approaches to Y", "explore options".
-allowed-tools: WebFetch, Read, Write, Glob, Grep, Bash(ls *), Bash(date *), Bash(mkdir *)
+description: |-
+  Research a topic in service of a project or objective — markets, competitors, services, products, technical approaches, trends — and save the findings into that project. Perplexity-first. Use when external information is needed to move a project forward, or when the daily loop escalates a stalled objective to explore new approaches. Triggers: "research X for <project>", "find approaches to Y", "explore options".
 ---
 
 # Project Research
@@ -21,10 +21,11 @@ All research is **project-scoped**. Findings always land inside a project, in se
 ## Process
 
 1. **Scope** — restate the question. **Identify the project and objective** it serves. If there's no project for it, stop and have one created (`/project`) — research doesn't happen unscoped.
-2. **Search** — run Perplexity queries (parallel when possible).
-3. **Synthesize** — structure findings per the output format below.
-4. **Save** — write into the project's `research/` directory.
-5. **Route back** — point the findings at the objective they serve (see *Feeding an objective*).
+2. **Read project memory** — last 7 days of `projects/<project>/memory/YYYY-MM-DD.md` (project-level) and `projects/<project>/memory/YYYY-MM-DD-<objective-slug>.md` (objective-scoped), newest first, stop early. Check whether this has been investigated before or whether a related decision was already made. See `project-memory` § *When to read*.
+3. **Search** — run Perplexity queries (parallel when possible).
+4. **Synthesize** — structure findings per the output format below.
+5. **Save** — write into the project's `research/` directory.
+6. **Route back** — point the findings at the objective they serve (see *Feeding an objective*).
 
 ## Output format
 

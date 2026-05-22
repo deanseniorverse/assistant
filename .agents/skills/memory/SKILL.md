@@ -1,7 +1,6 @@
 ---
 name: memory
 description: Persistent memory across sessions. Records preferences, patterns, decisions, and context worth carrying forward. Auto-invoked after actions or decisions.
-allowed-tools: Read, Write, Edit, Glob
 ---
 
 # Memory
