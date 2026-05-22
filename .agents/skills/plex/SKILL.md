@@ -1,6 +1,7 @@
 ---
 name: plex
-description: Perplexity API helper for making search queries through a stable local script. The single way anything in this repo calls Perplexity.
+description: |-
+  Perplexity API helper for making search queries through a stable local script. The single way anything in this repo calls Perplexity.
 ---
 
 # Perplexity API

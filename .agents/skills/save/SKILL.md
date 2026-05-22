@@ -1,6 +1,7 @@
 ---
 name: save
-description: Commit and push work after important tasks. Use after meaningful file changes when the current state should be preserved in git.
+description: |-
+  Commit and push work after important tasks. Use after meaningful file changes when the current state should be preserved in git.
 ---
 
 # Save

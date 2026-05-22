@@ -46,21 +46,7 @@ If an older entry references a slug or filename, verify it still exists before a
 
 ## File format
 
-```markdown
-# YYYY-MM-DD
-
-- **[milestone]** reached <target> (<metric> = <value>, N days). Next: <next milestone>.
-- **HH:MM** **[decision]** <what was decided> — because <why>.
-- **[task]** Completed <task> — <outcome>.
-- **[blocker]** <what's blocking>.
-- **[pivot]** approach changed from <X> to <Y> — <why>.
-- **[learning]** <what was confirmed about what works>.
-- **[objective-complete]** <summary of the journey>.
-```
-
-Multiple entries per file are appended chronologically. Prefix with `**HH:MM**` (24-hour) when intra-day order matters.
-
-Inside an **objective-scoped** file the objective is implicit — don't repeat its name in every entry. Inside the **project-level** file, name the objectives an entry touches.
+Use [references/project-memory-template.md](references/project-memory-template.md) for the expected memory file and entry structure.
 
 ## Writing an entry
 

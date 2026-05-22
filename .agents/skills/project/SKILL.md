@@ -1,6 +1,7 @@
 ---
 name: project
-description: Scaffold and manage projects under projects/<name>/ with the standard structure (objectives, tasks, research, docs, memory, README). Use when starting a new project, restructuring an existing one, or whenever the standard project layout is needed.
+description: |-
+  Scaffold and manage projects under projects/<name>/ with the standard structure (objectives, tasks, research, docs, memory, README). Use when starting a new project, restructuring an existing one, or whenever the standard project layout is needed.
 ---
 
 # Project
@@ -62,40 +63,14 @@ When asked to "create a project for X" or "set up X":
    mkdir -p projects/<name>/objectives projects/<name>/tasks projects/<name>/research projects/<name>/docs projects/<name>/memory
    ```
    (Skip `apps/` until there's actual code.)
-3. **Write `README.md`** using the template below
+3. **Write `README.md`** using [references/project-readme-template.md](references/project-readme-template.md)
 4. **Define the first objective** — a project exists for its objectives. Use `/project-objective` to create at least one before the project counts as set up. (`memory/` stays empty until `project-memory` writes the first dated entry.)
 5. **Optionally seed** the first task or doc if the request implies one
 6. **Run `/save`** to commit
 
 ## README Template
 
-```markdown
-# <Project Name>
-
-## What this is
-[1-3 sentences — what the project is and why it exists]
-
-## Objectives
-[The never-ending goals driving this project — one line each. Full detail in objectives/<slug>.md.]
-- <Objective title> — North Star: <metric>
-
-## How it works
-[How decisions get made, who's involved, where the source-of-truth lives, key constraints]
-
-## Status
-[Active / paused / archived. One line on current focus if active.]
-
-## Structure
-- `objectives/` — the goals that drive the project
-- `tasks/` — work items (moves toward objectives)
-- `research/` — research notes
-- `docs/` — durable artifacts (specs, decision logs, references)
-- `memory/` — project log: dated files (`YYYY-MM-DD.md`) of what's been done, decided, learned
-- `apps/` — code, if any
-
-## Key Links
-- [if relevant: external doc URLs, account references, related projects]
-```
+Use [references/project-readme-template.md](references/project-readme-template.md) for the expected `README.md` structure.
 
 ## Managing Existing Projects
 

@@ -66,4 +66,4 @@ Research in this mode exists to break a plateau — bias toward approaches that 
 
 ## Research categories
 
-For category-specific checklists, see [categories.md](categories.md).
+For category-specific checklists, see [references/categories.md](references/categories.md).

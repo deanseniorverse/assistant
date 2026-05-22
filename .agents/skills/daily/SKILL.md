@@ -6,7 +6,7 @@ description: |-
 
 # Daily — the objective loop
 
-The **scheduler that keeps objectives moving**. Each run, it finds every active objective, picks the ones due now (based on each objective's cadence), and delegates the actual execution of each cycle to `project-cycle`. After all due cycles, it assembles the run summary using `output-template.md`, sends it via the hermes agent to Telegram, and runs `/save`.
+The **scheduler that keeps objectives moving**. Each run, it finds every active objective, picks the ones due now (based on each objective's cadence), and delegates the actual execution of each cycle to `project-cycle`. After all due cycles, it assembles the run summary using [references/output-template.md](references/output-template.md), sends it via the hermes agent to Telegram, and runs `/save`.
 
 **This skill is orchestration. Execution lives in `project-cycle`** — the five cycle steps, the stall ladder, and the Cycle log writes all happen there.
 
@@ -51,7 +51,7 @@ Collect the return values from every cycle for the summary step.
 
 ## Step 6 — report to the user
 
-Send the run summary to the user. **Follow [output-template.md](output-template.md) exactly** — that file is the source of truth for the message layout. It's delivered via Telegram by the hermes agent, so it stays short, phone-friendly, and leads with anything needing the user's decision.
+Send the run summary to the user. **Follow [references/output-template.md](references/output-template.md) exactly** — that file is the source of truth for the message layout. It's delivered via Telegram by the hermes agent, so it stays short, phone-friendly, and leads with anything needing the user's decision.
 
 Assemble from the cycle return values:
 - **Needs you** — anything requiring a decision or action: milestones reached (confirm the next one), Stage-3 escalations, every `For you` item from the cycles.

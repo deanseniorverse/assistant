@@ -65,15 +65,7 @@ The caller (e.g. `daily`) is responsible for the per-cycle refresh log line in r
 
 ### Cycle log entry format
 
-```markdown
-### YYYY-MM-DD HH:MM — cycle N
-- **Assess:** North Star <metric> <value> (Δ <±X> since cycle N-1). Leading: <…>. Progress: NN%.
-- **Reflect:** last move was <X> → <verdict>.
-- **Decide:** <exploit | explore | reconsider | milestone reached>. Next move: <Y>.
-- **Did:** <what ran autonomously this cycle>.
-- **For you:** <what needs the user> (or "—").
-- **Stage:** <0–3>.
-```
+Use [references/cycle-output-template.md](references/cycle-output-template.md) for the Cycle log entry format.
 
 ## The stall ladder
 
@@ -90,17 +82,7 @@ Any meaningful move toward the target **resets to Stage 0** and clears `Flat sin
 
 ## Return value
 
-Return a structured summary so the caller (`daily`) can assemble the digest per `daily/output-template.md`:
-
-- `objective`: title and slug
-- `status`: emoji + name
-- `metric`: name, current value, Δ
-- `progress`: percent
-- `did`: one line — what ran autonomously
-- `for_you`: list of items needing the user (or empty)
-- `milestone_reached`: bool — if true, the proposed-next or completion ask
-- `stage`: 0–3
-- `escalation`: text if stage 2–3, else null
+Return a structured summary so the caller (`daily`) can assemble the digest per `daily/references/output-template.md`. Use [references/cycle-output-template.md](references/cycle-output-template.md) for the return summary shape.
 
 On demand (no `daily` caller), print the same fields directly to the user.
 
