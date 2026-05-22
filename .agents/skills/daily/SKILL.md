@@ -1,208 +1,142 @@
 ---
 name: daily
-description: Manage tracked items in DAILY.md — research topics with watch metrics, ongoing project tasks, or any other recurring work. Add, remove, refresh, or status-check items. Research-type items append dated findings only when signals change; task-type items link to project work and surface what's next. Use when the user wants to start tracking something over time, add to or remove from DAILY.md, run a refresh, or check current state. Triggers: "track this", "add to DAILY", "refresh tracked topics", "run my daily", "what are we watching", "remove from DAILY".
+description: The objective loop engine. Runs a progress cycle on every active objective across all projects — assess the metrics, reflect on the last move, decide the next one, execute what it can, surface the rest. Escalates stalled objectives to research for new approaches. Use to drive daily progress, run the loop, or check what's moving. Triggers: "run my daily", "run the loop", "what's moving", "daily refresh", "push the objectives forward".
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(.agents/skills/plex/perplexity-search.sh *), Bash(ls *), Bash(date *), Bash(git *)
 ---
 
-# Daily Tracking
+# Daily — the objective loop
 
-`DAILY.md` is the index of items under active observation across the repo. Items are not all the same shape:
+This skill is the **engine that keeps objectives moving**. Each run it finds every active objective, and for each one that's due, runs a **cycle**: assess → reflect → decide → act → log. It executes what it can autonomously and surfaces what needs the user. When an objective stalls, it climbs a ladder that ends in researching new approaches.
 
-- **research** — periodic checks against external information (e.g., AI capex bubble watch). Refresh delegates to the `research` skill and appends to a dated tracking file only when the signal changes.
-- **task** — recurring or in-progress project work (e.g., "ship the investments rebalance plan", "run weekly check on portfolio drift"). Refresh means looking at the linked task file and reporting what moved or what's next. No external research needed.
-- **check** — lightweight observation with a defined cadence (e.g., "review pre-market", "scan inbox for billing alerts"). Refresh is a brief status update, no append unless something noteworthy.
+**This skill is orchestration.** It does not author objective files — that's `project-objective`. Within an objective file it writes only the `Cycle log`, `Learnings`, metric values, `Stall tracker`, and `Last cycle`. It delegates: research → `project-research`, task creation → `project-task`, project history → `project-memory`.
 
-**This skill is orchestration only.** Research is delegated to the `research` skill. Task work uses whatever is in the linked task file. The skill's job is to keep `DAILY.md` accurate and route refreshes to the right downstream action.
+## Step 0 — sync
 
-## Always start a refresh by pulling
+Run the `sync` skill (`/sync`) first — it brings the branch up to date, resolving routine conflicts on its own so cycles never run on stale state across machines. `sync` only halts for a genuinely destructive conflict; if that happens, surface it and skip the loop this run. Otherwise it resolves and you proceed.
 
-Before doing any work — research or task — run:
+## Step 1 — current time
 
-```bash
-git pull --rebase
-```
+Run `date '+%Y-%m-%d %H:%M'`. This gates `HH:MM`-cadence objectives and stamps Cycle log entries.
 
-This avoids working on stale state when the cron fires from one machine but other changes have landed from another. If pull surfaces conflicts or unexpected diffs, stop and surface them rather than overwriting.
+## Step 2 — discover objectives
 
-## DAILY.md format
+Glob `projects/*/objectives/*.md`. Read each one's header. **Skip** any with Status ⚪ paused, ✅ completed, or ⬛ dropped. The rest are candidates.
 
-```markdown
-# DAILY — Tracked Items
+## Step 3 — read today's refresh log
 
-Items under active observation. The agent runs `git pull --rebase` before any refresh.
+Open `memory/YYYY-MM-DD.md` and parse the `## Daily refreshes` section (see *Refresh log* below). If the file or section is absent, today's cycle count for every objective is zero.
 
-**Status legend:** 🟢 stable · 🟡 watch · 🔴 threshold breached · ⚪ paused
+## Step 4 — filter by cadence
 
----
+Each objective has a `Cadence:` field. Decide if it's due:
 
-## <Project Name>  (or "General" for unscoped)
+- **`everytime`** — always due.
+- **`Nx-daily`** — due if today's cycle count for this slug `< N` **and** at least `floor(24/N)` hours have passed since the last cycle today (no last cycle ⇒ due).
+- **`HH:MM`** (24h) — due if `|now − HH:MM| ≤ 30 min` **and** today's cycle count is zero.
+- **`weekly`** — due if ≥ 7 days since the last cycle (from the `Last cycle` header field).
 
-### <emoji> <Item Title>
-- **Type:** research | task | check
-- **Slug:** kebab-case-id (stable across renames; used in memory refresh log)
-- **File:** [path/to/file.md](path/to/file.md)
-- **Started:** YYYY-MM-DD
-- **Frequency:** `everytime` | `Nx-daily` (e.g. `2x-daily`) | `HH:MM` (24h, e.g. `09:30`)
-- (research only) **Question:** one-line hypothesis or question
-- (research only) **Watch:**
-  - Metric 1 with threshold
-  - Metric 2 with threshold
-- (task only) **Goal:** what done looks like
-- (task only) **Next step:** the immediate action
-- (check only) **Goal:** what to look at
-- (check only) **Cadence:** daily / weekly / etc.
-- **Last update:** YYYY-MM-DD · short summary
-```
+Skip objectives not due. Report skipped ones compactly: `Skipped (not due): fitness (weekly, ran 3d ago), mrr (2x-daily, 1/2 done @ 09:12)`.
 
-### Frequency semantics
+**Override:** if the caller said `run all`, named a specific objective slug, or named a project, ignore the due filter for that scope. Manual invocations may override; schedulers should not unless intent is explicit.
 
-- **`everytime`** — refresh on every `/daily refresh` invocation. Use for items where every signal matters or the cost of a refresh is trivial.
-- **`Nx-daily`** — refresh up to N times per calendar day, evenly paced. Enforce a minimum gap of `24h ÷ N` hours since the last refresh today. Once N refreshes are logged in today's memory, skip until tomorrow.
-- **`HH:MM`** — refresh once per day, when `/daily refresh` is invoked within ±30 minutes of `HH:MM`. After it fires today, skip until tomorrow.
+## Step 5 — run a cycle on each due objective
 
-The frequency field is what lets any scheduler — cron, remote routine, manual — call `/daily refresh` repeatedly and have the skill itself decide which items are actually due.
+Read the **whole objective file** first. Then run these five steps.
 
-## Actions
+### 1 · Assess
+- Read `North Star → Current` and the leading-indicator values. Update any you can determine now — compute, read project files, or run a check. If a value can only come from the user, keep the last known value and note it as a `For you` item.
+- Compute the North Star **Δ since the last Cycle log entry** and **Progress** vs. the milestone (`(current − baseline) / (target − baseline)`).
 
-### Add an item
+### 2 · Reflect
+- Read the most recent Cycle log entry: what was the last move, and what did it predict?
+- Did the metrics move in response? Write the verdict — *worked / no effect / made it worse / too soon to tell*.
+- Read `## Learnings` so you never re-propose a known-dead approach.
 
-1. Ask the user (or infer from context):
-   - **Type** — research, task, or check
-   - **Title** — short, descriptive
-   - **Slug** — kebab-case stable id (default: derive from title)
-   - **Project** — which project this belongs to, or "general" for root
-   - **Frequency** — `everytime`, `Nx-daily` (e.g. `2x-daily`), or `HH:MM`. If unsure, default to `everytime` for research and `1x-daily` for task/check.
-   - For **research**: question/hypothesis + watch metrics with thresholds
-   - For **task**: goal + immediate next step (link to a task file under `projects/<name>/tasks/` if substantial)
-   - For **check**: goal + cadence
-2. Determine file path:
-   - Research, project-scoped: `projects/<name>/research/YYYY-MM-DD-<concise-name>.md`
-   - Research, general: `research/YYYY-MM-DD-<concise-name>.md`
-   - Task: link to `projects/<name>/tasks/YYYY-MM-DD-<name>.md` (use `/project` and `/tasks` skills if no file exists)
-   - Check: usually no separate file; description in DAILY.md is enough
-3. For research items, create the research file with the template below. For tasks/checks, only create a file if the work warrants one.
-4. Add an entry to `DAILY.md` under the appropriate project section.
-5. Confirm with the user.
+### 3 · Decide
+Branch:
+- **Milestone reached** (`Progress ≥ 100%`) → hand to `project-objective` (*Advance the milestone*): surface to the user — next milestone or complete the objective. Log the cycle and stop here for this objective.
+- **On track** (North Star moved toward target, or leading indicators moving and it's still early) → **exploit**: pick the next move from `## Plan`. Stall stage returns to 0, Status 🟢.
+- **Flat** (North Star Δ ≈ 0 when the Plan predicted movement) → climb the **stall ladder** (below).
 
-**Research file template:**
+### 4 · Act or surface
+- **Execute what you can autonomously**: run `project-research`, draft content, write or analyze code, compute, update project files.
+- **Surface what needs the user**: anything outward-facing (sending messages, publishing, spending, anything that leaves the repo) is **surfaced for confirmation, never auto-done** — but prepare it (draft ready, link ready) so the user just approves.
+- If a move is more than one sitting, create a task via `project-task` linked to this objective + milestone.
+- Produce a clear split — **Did** (autonomous) vs. **For you** (needs the user).
+
+### 5 · Log
+- Append a **Cycle log** entry to the objective file (format below).
+- Update `North Star → Current`, leading-indicator values, and as-of dates.
+- Update `## Stall tracker` (stage + flat-since) and the Status emoji.
+- If anything was confirmed, append a line to `## Learnings`.
+- Update the `Last cycle:` header field.
+- Append one line to the refresh log in `memory/YYYY-MM-DD.md`.
+- If the cycle produced a project-significant event (milestone reached, objective completed, key decision, blocker, pivot), delegate to `project-memory`.
+
+**Cycle log entry format:**
 
 ```markdown
-# <Topic Title>
-
-**Started:** YYYY-MM-DD
-**Project:** <name or general>
-**Status:** 🟡 watch
-
-## Question
-<hypothesis or question>
-
-## Watch metrics
-- Metric 1 — threshold/target
-- Metric 2 — threshold/target
-
-## Observations
-
-### YYYY-MM-DD — initial
-<baseline state when tracking started>
+### YYYY-MM-DD HH:MM — cycle N
+- **Assess:** North Star <metric> <value> (Δ <±X> since cycle N-1). Leading: <…>. Progress: NN%.
+- **Reflect:** last move was <X> → <verdict>.
+- **Decide:** <exploit | explore | reconsider | milestone reached>. Next move: <Y>.
+- **Did:** <what ran autonomously this cycle>.
+- **For you:** <what needs the user> (or "—").
+- **Stage:** <0–3>.
 ```
 
-### Refresh
+## The stall ladder
 
-The user (or a scheduler) can refresh: items that are due now (default), all items regardless of frequency (`refresh all`), all items in a project, or a specific item by slug.
+"Flat" = the North Star moved less than the objective's noise threshold (default: no meaningful move toward target) **when the Plan predicted movement**. The ladder turns a plateau into structured exploration instead of silent repetition.
 
-**Step 0 — always:** run `git pull --rebase` first. Stop and report if pull is unclean.
+| Stage | Trigger | Cycle behavior | Status |
+|---|---|---|---|
+| **0 Execute** | metric moving | Exploit — next move from `## Plan`. | 🟢 |
+| **1 Diagnose** | flat 1 cycle | Effort or approach? Check the objective's linked tasks actually got done. **Effort gap** → push the same plan harder. **Effort was there** → it's the approach; escalate next flat cycle. | 🟡 |
+| **2 Explore** | flat 2+ cycles despite confirmed effort | Delegate to `project-research`, scoped to this objective: *"what approaches could move `<metric>` given the Plan has stalled?"* Revise `## Plan` from the findings; queue 1–2 small experiments as tasks. | 🔴 |
+| **3 Reconsider** | explored, experiments tried, still flat | **Surface to the user** — reshape the milestone (`project-objective` → *Reshape*), pivot the approach, or pause the objective. Never loop silently. | 🔴 |
 
-**Step 1 — get current time:** run `date '+%H:%M'`. This is the gate for `HH:MM` items.
+Any meaningful move toward the target **resets to Stage 0** and clears `Flat since`. Record the stage in every Cycle log entry and keep the Status emoji in sync.
 
-**Step 2 — read today's refresh log.** Open `memory/YYYY-MM-DD.md` and parse the `## Daily refreshes` section (see "Refresh log" below). If the file or section doesn't exist, today's refresh count for every item is zero.
+## Step 6 — report to the user
 
-**Step 3 — filter by frequency.** For each item in DAILY.md, decide if it's due:
+After all due objectives, send the run summary to the user. **Follow [output-template.md](output-template.md) exactly** — that file is the source of truth for the message layout. It's delivered via Telegram by the hermes agent, so it stays short, phone-friendly, and leads with anything needing the user's decision.
 
-- `everytime` — always due.
-- `Nx-daily` — count today's refreshes for this slug. Due if `count < N` **and** at least `floor(24/N)` hours have passed since the last refresh today (no last refresh ⇒ due).
-- `HH:MM` — due if `|now − HH:MM| ≤ 30 minutes` **and** today's refresh count for this slug is zero.
+The message covers, in template order:
+- **Needs you** — anything requiring a decision or action: milestones reached (confirm the next one), Stage-3 escalations, and every `For you` item from the cycles.
+- **Milestone hit** — objectives that reached their milestone this run.
+- **Moved** — each objective cycled: one line on what shifted and what was done.
+- **Stalled** — objectives at stage 2–3, with the escalation taken.
+- **Skipped** — one-line list of what wasn't due and why.
 
-Skip items not due. After filtering, report the skipped list compactly: `Skipped (not due): foo (2x-daily, 1/2 done @ 11:14), bar (14:00, fires later)`. This makes scheduler behavior auditable.
+Empty sections are omitted. See the template for the exact layout, section rules, and a filled example.
 
-**Override:** if the caller said `refresh all`, named a specific slug, or named a project, ignore the due filter for that scope. Manual user invocations override; scheduler invocations should not pass overrides unless the scheduler intent is explicit.
+## Step 7 — save
 
-**Step 4 — refresh each due item.** Follow the path for its **type**:
+Once every due objective has cycled and the summary is sent, run the `save` skill (`/save`) to commit and push the run's changes — updated objective files (Cycle logs, metric values, stall trackers, `Last cycle`), any new tasks, research files, project `memory.md` entries, the regenerated `TASKS.md`, and the refresh log.
 
-#### Research items
+A daily run that isn't saved is lost the moment another machine syncs. `save` runs its own `sync` first, so concurrent changes from other machines are folded in safely. This step is not optional — always end a run with it.
 
-1. Read the tracking file to recall question + watch metrics.
-2. **Delegate to the `research` skill** — pass the question and watch metrics; hint the project so the research skill knows the context. The daily skill handles the append (research skill should not create a new file for refreshes).
-3. Compare findings against the most recent dated observation in the file.
-4. **Append a new dated section only if the signal changed** (any watch metric moved meaningfully, new evidence on the question, narrative shift). If nothing changed, skip the append and report "no signal change since YYYY-MM-DD."
-5. Update the `Last update:` line in `DAILY.md` regardless.
-6. **If a watch metric crossed a defined threshold:**
-   - Update the topic's status emoji in `DAILY.md` (🟡 → 🔴).
-   - Append a TODO to `TODOS.md` under a "From DAILY tracking" section, describing the breach and the suggested action.
+## Refresh log
 
-#### Task items
-
-1. Read the linked task file (if any) and recent activity in the project.
-2. Report current state: what's done, what's next, blockers.
-3. If the user wants to do the work in this session, proceed with it directly. Otherwise, just update DAILY.md.
-4. Update the `Last update:` line with progress (e.g., "drafted RFC, blocked on review" or "complete, archive").
-5. If the task is finished, ask whether to archive (⚪) or remove the entry.
-
-#### Check items
-
-1. Do the lightweight observation (or remind the user to do it if it's a human check).
-2. Update the `Last update:` line with the result.
-3. No append unless something is genuinely noteworthy.
-
-#### Step 5 — log every refresh to memory
-
-After each item refreshes (success **or** skipped-with-no-signal-change), append one line to today's `memory/YYYY-MM-DD.md` under a `## Daily refreshes` section. Create the section if it isn't there yet. Format:
+The `## Daily refreshes` section in `memory/YYYY-MM-DD.md` is the due-filter's source of truth. Treat it as structured state:
 
 ```
 ## Daily refreshes
-- HH:MM · <slug> · <one-line outcome>
+- HH:MM · <objective-slug> · <outcome>
 ```
 
-Outcomes are short and stable so the next run can parse them: `no signal change`, `signal change appended`, `threshold breach: <metric>`, `task: <progress>`, `check: <result>`.
+Outcomes are short and stable so the next run can parse them: `progressing`, `flat — stage N`, `explore — research delegated`, `milestone reached`, `reconsider — surfaced`, `objective complete`.
 
-This log is the source of truth for "what's been refreshed today" — the next `/daily refresh` reads it in Step 2 to decide what's due. Day rolls when the dated memory filename changes; no manual reset needed.
+- One line per cycle, chronological, append-only — never rewrite past entries.
+- Slug must match the objective's `Slug` exactly.
+- The day rolls when the dated filename changes; no manual reset.
 
-### Refresh log
-
-The `## Daily refreshes` section in `memory/YYYY-MM-DD.md` is consumed by the daily skill's due-filter and is therefore part of its contract. Treat it like structured state:
-
-- One line per refresh, sorted chronologically.
-- Slug must match the item's slug in `DAILY.md` exactly.
-- Don't rewrite or reorder past entries — append only.
-- Manual edits are fine but keep the format identical.
-
-Schedulers (cron, remote routines, etc.) don't need to know which items are due — they just call `/daily refresh` and the skill figures it out from this log + the frequency field.
-
-### Remove an item
-
-1. Ask whether to **archive** (mark ⚪ paused, keep file) or **delete** (remove from DAILY.md, keep file as historical record).
-2. Default is archive — never delete the underlying research/task file.
-3. Update `DAILY.md` accordingly.
-
-### Status
-
-Show a compact summary:
-- Count of items by status (🟢/🟡/🔴/⚪) and by type (research/task/check)
-- Items flagged 🔴 with the breach reason
-- Items not refreshed in >7 days
-
-## Append-only rule (research items)
-
-**Never edit prior dated observations in a research tracking file.** They are an audit trail. New information always goes in a new dated section at the bottom. Corrections go in the new section as `Correction to YYYY-MM-DD: ...`
-
-(Task and check items don't have this rule — their linked files follow the project's normal task workflow.)
-
-## Linking back to source research
-
-If a research topic was created from existing notes (e.g., a findings doc), link those at the top of the tracking file under `## Related notes` so the context isn't lost.
+A scheduler (cron, remote routine) just calls `/daily` — this skill decides what's due from this log plus each objective's `Cadence`.
 
 ## What this skill does NOT do
 
-- **Does not schedule cron jobs.** That's the user's call (use the built-in `/schedule` skill if needed).
-- **Does not run Perplexity directly.** Always delegate to `research`.
-- **Does not create new research files for refreshes.** Refreshes append to the existing tracking file.
-- **Does not invent task content.** Task-type items link to existing project work; this skill surfaces and updates status, it doesn't define the work.
-- **Does not write to memory beyond the refresh log.** Decisions, preferences, and broader session memory are still the `/memory` skill's job. The `## Daily refreshes` section is structured state for this skill's due-filter, not narrative memory.
+- **Doesn't author or restructure objective files** — that's `project-objective`. It only appends `Cycle log`/`Learnings` and updates metric values, `Stall tracker`, `Last cycle`.
+- **Doesn't run Perplexity directly** — always delegates to `project-research`.
+- **Doesn't take outward-facing actions autonomously** — those are surfaced for confirmation.
+- **Doesn't write assistant session memory** — that's the `memory` skill. Project history goes to `project-memory`; the refresh log is structured state, not narrative memory.

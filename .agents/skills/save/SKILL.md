@@ -22,10 +22,11 @@ Do NOT trigger after:
 
 ## How It Works
 
-1. Run `git status` to see what changed
-2. Stage relevant files (specific paths, not `git add .`)
-3. Write a concise commit message summarizing what changed
-4. Push to remote (only if `origin` is configured — otherwise commit only)
+1. **Run `/sync` first.** These agents run on multiple machines, so the branch is usually stale. `sync` stashes any local edits, rebases onto `origin`, and pops them back. If `sync` reports a conflict, stop and surface it — do not commit on top of it.
+2. Run `git status` to see what changed
+3. Stage relevant files (specific paths, not `git add .`)
+4. Write a concise commit message summarizing what changed
+5. Push to remote (only if `origin` is configured — otherwise commit only)
 
 ## Commit Message Style
 
